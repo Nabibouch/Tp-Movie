@@ -1,65 +1,36 @@
-class ShoppingCart {
-    private items: {
-        id: string;
-        name: string;
-        price: number;
-        quantity: number;
-    }[] = [];
+import { AsyncStorage, Productable } from "../types.js";
 
+export class Cart {
+    readonly #storage: AsyncStorage;
+    readonly #tva: number;
 
-    private taxRate: number = 0.2;
+    constructor(storage: AsyncStorage, tva = 0.2) {
+        this.#storage = storage;
+        this.#tva = tva;
+    }
 
-    addItem(id: string, name: string, price: number, quantity: number): void {
+    async buy(product: Productable, quantity: number): Promise<void> {
         if (quantity <= 0) {
             throw new Error("Quantity must be greater than 0");
         }
 
-        this.items.push({ id, name, price, quantity });
+        const price = product.getPrice();
+        const totalItem = quantity * price * (1 + this.#tva);
+
+
+        await this.#storage.setValue(product.getName(), totalItem);
     }
 
-    removeItem(id: string): void {
-        this.items = this.items.filter(item => item.id !== id);
+    async reset(): Promise<void> {
+        await this.#storage.reset();
     }
 
-    calculateTotal(): number {
-        let total = 0;
-
-        for (const item of this.items) {
-            total += item.price * item.quantity;
-        }
-
-        if (total > 100) {
-            total *= 0.9;
-        }
-
-        total += total * this.taxRate;
-
-        return total;
+    async restore(product: Productable): Promise<void> {
+        await this.#storage.restore(product.getName());
     }
 
-    checkout(userId: string): string {
-        const total = this.calculateTotal();
-
-        const orderId = `order_${Date.now()}`;
-
-        this.database[orderId] = {
-            userId,
-            items: this.items,
-            total,
-            createdAt: new Date().toISOString(),
-            status: "paid"
-        };
-
-        this.items = [];
-
-        return orderId;
-    }
-
-    getOrder(orderId: string): any {
-        return this.database[orderId] ?? null;
-    }
-
-    listOrders(): Record<string, any> {
-        return this.database;
+    async total(): Promise<number> {
+        const items = await this.#storage.getStorage();
+        return Object.values(items).reduce((acc, val) => acc + val, 0);
     }
 }

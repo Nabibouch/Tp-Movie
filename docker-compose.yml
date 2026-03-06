@@ -6,8 +6,8 @@ services:
       - .:/app
       - /app/node_modules
     ports:
-      - "3000:3000"
-    command: pnpm dev
+      - "3001:3001"
+    # command: pnpm dev
     depends_on:
       - postgres
     environment:
@@ -15,7 +15,8 @@ services:
       DB_PORT: 5432
       DB_USER: postgres
       DB_PASSWORD: postgres
-      DB_NAME: db
+      DB_NAME: cineconnect
+      STORAGE: postgres
 
   postgres:
     image: postgres:17-alpine
